@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Move On Racing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 900px;
+            height: 600px;
+            position: relative;
+            background: #0f3460;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .game-header {
+            height: 60px;
+            background: #e94560;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .game-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .game-canvas {
+            width: 100%;
+            height: 540px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-area {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: #1a1a2e;
+        }
+
+        .player {
+            width: 40px;
+            height: 40px;
+            background: #4cc9f0;
+            border-radius: 5px;
+            position: absolute;
+            transition: all 0.1s;
+            z-index: 5;
+            box-shadow: 0 0 10px rgba(76, 201, 240, 0.7);
+        }
+
+        .ex {
+            width: 40px;
+            height: 40px;
+            background: #e94560;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 4;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.7);
+        }
+
+        .bullet {
+            width: 10px;
+            height: 10px;
+            background: #f72585;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 3;
+        }
+
+        .wall {
+            position: absolute;
+            background: #533483;
+            z-index: 2;
+        }
+
+        .finish-line {
+            position: absolute;
+            background: repeating-linear-gradient(
+                45deg,
+                #000,
+                #000 10px,
+                #fff 10px,
+                #fff 20px
+            );
+            z-index: 1;
+        }
+
+        .life {
+            color: #f72585;
+            font-weight: bold;
+        }
+
+        .level {
+            color: #4cc9f0;
+            font-weight: bold;
+        }
+
+        .game-over, .level-complete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            display: none;
+        }
+
+        .game-over h2, .level-complete h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .game-over p, .level-complete p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .btn {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #c13651;
+        }
+
+        .ai-commentary {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 5px;
+            max-width: 400px;
+            z-index: 15;
+            display: none;
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+        }
+
+        .start-screen h1 {
+            font-size: 42px;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        .start-screen p {
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-align: center;
+            max-width: 700px;
+        }
+
+        .controls {
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .controls h3 {
+            margin-bottom: 10px;
+            color: #4cc9f0;
+        }
+
+        .controls p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">Move On Racing</div>
+            <div class="game-stats">
+                <div class="stat">
+                    <span>Level:</span>
+                    <span class="level" id="level">1</span>
+                </div>
+                <div class="stat">
+                    <span>Lives:</span>
+                    <span class="life" id="lives">3</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-canvas">
+            <div class="game-area" id="gameArea">
+                <div class="player" id="player"></div>
+                <div class="finish-line" id="finishLine"></div>
+            </div>
+            
+            <div class="ai-commentary" id="aiCommentary"></div>
+            
+            <div class="start-screen" id="startScreen">
+                <h1>Move On Racing</h1>
+                <p>Your exes are chasing you! Race through the maze and reach the finish line to move on with your life.</p>
+                <p>Avoid your exes and their bullets. You have limited lives - don't let them stop you from finding happiness!</p>
+                
+                <div class="controls">
+                    <h3>Controls:</h3>
+                    <p>• Move your mouse to control the car</p>
+                    <p>• Hold SPACEBAR to speed up</p>
+                    <p>• Avoid exes and their bullets</p>
+                    <p>• Reach the finish line to complete the level</p>
+                </div>
+                
+                <button class="btn" id="startBtn">Start Game</button>
+            </div>
+            
+            <div class="game-over" id="gameOver">
+                <h2>Game Over</h2>
+                <p>You couldn't move on from your exes. Don't worry, there are plenty of fish in the sea! Try again and show them you can move on.</p>
+                <button class="btn" id="restartBtn">Try Again</button>
+            </div>
+            
+            <div class="level-complete" id="levelComplete">
+                <h2>Level Complete!</h2>
+                <p id="levelCompleteText">You're one step closer to moving on! Keep going and leave those exes in the dust.</p>
+                <button class="btn" id="nextLevelBtn">Next Level</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Game variables
+            const gameArea = document.getElementById('gameArea');
+            const player = document.getElementById('player');
+            const finishLine = document.getElementById('finishLine');
+            const livesDisplay = document.getElementById('lives');
+            const levelDisplay = document.getElementById('level');
+            const aiCommentary = document.getElementById('aiCommentary');
+            const startScreen = document.getElementById('startScreen');
+            const gameOverScreen = document.getElementById('gameOver');
+            const levelCompleteScreen = document.getElementById('levelComplete');
+            const startBtn = document.getElementById('startBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const nextLevelBtn = document.getElementById('nextLevelBtn');
+            const levelCompleteText = document.getElementById('levelCompleteText');
+            
+            let playerPos = { x: 50, y: 250 };
+            let playerSpeed = 2;
+            let boosting = false;
+            let lives = 3;
+            let level = 1;
+            let exes = [];
+            let bullets = [];
+            let walls = [];
+            let gameRunning = false;
+            let levelCompleted = false;
+            let commentaryTimeout;
+            
+            // Sound effects (using Web Audio API for simple sounds)
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            function playSound(frequency, duration, type = 'sine') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = type;
+                oscillator.frequency.value = frequency;
+                gainNode.gain.value = 0.2;
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + duration);
+            }
+            
+            // Commentary messages
+            const commentaryMessages = {
+                start: [
+                    "Time to leave those exes in the dust!",
+                    "You can do this! Focus on moving forward.",
+                    "Don't look back, you're not going that way!",
+                    "The finish line represents your new beginning!"
+                ],
+                hit: [
+                    "Ouch! That ex got you. Stay focused!",
+                    "Don't let them bring you down. You're stronger than that!",
+                    "Shake it off! Your happiness is worth fighting for.",
+                    "They're in your past for a reason. Keep moving forward!"
+                ],
+                lowLives: [
+                    "Be careful! You're running out of chances.",
+                    "You've got this! Just a little more careful.",
+                    "Don't give up now. Your future self will thank you.",
+                    "Almost there! Stay strong and focused."
+                ],
+                nearFinish: [
+                    "You're so close! Don't give up now.",
+                    "The finish line is near. Freedom awaits!",
+                    "You're almost free from those exes!",
+                    "Keep going! Your new life is just ahead."
+                ],
+                levelComplete: [
+                    "Great job! You're one step closer to moving on.",
+                    "You did it! Those exes can't stop you now.",
+                    "Level complete! Your journey to healing continues.",
+                    "Excellent! You're proving you can move on."
+                ]
+            };
+            
+            // Show AI commentary
+            function showCommentary(type) {
+                clearTimeout(commentaryTimeout);
+                const messages = commentaryMessages[type];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                
+                aiCommentary.textContent = message;
+                aiCommentary.style.display = 'block';
+                
+                commentaryTimeout = setTimeout(() => {
+                    aiCommentary.style.display = 'none';
+                }, 3000);
+            }
+            
+            // Initialize game
+            function initGame() {
+                // Reset player position
+                playerPos = { x: 50, y: 250 };
+                player.style.left = playerPos.x + 'px';
+                player.style.top = playerPos.y + 'px';
+                
+                // Reset game state
+                lives = 3;
+                levelCompleted = false;
+                exes = [];
+                bullets = [];
+                walls = [];
+                
+                // Clear existing elements
+                document.querySelectorAll('.ex, .bullet, .wall').forEach(el => el.remove());
+                
+                // Update UI
+                livesDisplay.textContent = lives;
+                levelDisplay.textContent = level;
+                
+                // Create level based on current level
+                createLevel(level);
+                
+                // Show start commentary
+                setTimeout(() => showCommentary('start'), 1000);
+            }
+            
+            // Create level
+            function createLevel(levelNum) {
+                const gameAreaRect = gameArea.getBoundingClientRect();
+                const gameWidth = gameAreaRect.width;
+                const gameHeight = gameAreaRect.height;
+                
+                // Set finish line position
+                finishLine.style.width = '20px';
+                finishLine.style.height = '100px';
+                finishLine.style.left = (gameWidth - 40) + 'px';
+                finishLine.style.top = (gameHeight / 2 - 50) + 'px';
+                
+                // Create walls based on level
+                if (levelNum === 1) {
+                    // Level 1 - Simple maze
+                    createWall(200, 0, 20, 200);
+                    createWall(200, 250, 20, 290);
+                    createWall(400, 100, 20, 300);
+                    createWall(600, 0, 20, 250);
+                    createWall(600, 350, 20, 190);
+                    
+                    // Create exes
+                    createEx(250, 100);
+                    createEx(450, 300);
+                    createEx(650, 150);
+                } else if (levelNum === 2) {
+                    // Level 2 - More complex maze
+                    createWall(150, 0, 20, 150);
+                    createWall(150, 200, 20, 340);
+                    createWall(300, 100, 20, 300);
+                    createWall(450, 0, 20, 200);
+                    createWall(450, 250, 20, 290);
+                    createWall(600, 100, 20, 300);
+                    createWall(750, 0, 20, 150);
+                    createWall(750, 200, 20, 340);
+                    
+                    // Create exes
+                    createEx(200, 250);
+                    createEx(350, 150);
+                    createEx(500, 350);
+                    createEx(700, 250);
+                } else if (levelNum === 3) {
+                    // Level 3 - Even more complex
+                    createWall(120, 0, 20, 120);
+                    createWall(120, 170, 20, 370);
+                    createWall(250, 80, 20, 200);
+                    createWall(250, 330, 20, 210);
+                    createWall(380, 0, 20, 150);
+                    createWall(380, 200, 20, 340);
+                    createWall(510, 100, 20, 300);
+                    createWall(640, 0, 20, 180);
+                    createWall(640, 230, 20, 310);
+                    createWall(770, 80, 20, 200);
+                    createWall(770, 330, 20, 210);
+                    
+                    // Create exes
+                    createEx(170, 300);
+                    createEx(300, 200);
+                    createEx(430, 100);
+                    createEx(560, 350);
+                    createEx(690, 250);
+                    createEx(820, 150);
+                } else {
+                    // Levels 4+ - Randomly generated maze
+                    generateRandomMaze(levelNum);
+                    
+                    // Create exes based on level
+                    const exCount = Math.min(3 + levelNum, 10);
+                    for (let i = 0; i < exCount; i++) {
+                        let x, y;
+                        let validPosition = false;
+                        
+                        while (!validPosition) {
+                            x = 150 + Math.random() * (gameWidth - 300);
+                            y = 50 + Math.random() * (gameHeight - 100);
+                            
+                            validPosition = true;
+                            for (const wall of walls) {
+                                if (x > wall.x - 50 && x < wall.x + wall.width + 50 &&
+                                    y > wall.y - 50 && y < wall.y + wall.height + 50) {
+                                    validPosition = false;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        createEx(x, y);
+                    }
+                }
+            }
+            
+            // Create a wall
+            function createWall(x, y, width, height) {
+                const wall = document.createElement('div');
+                wall.className = 'wall';
+                wall.style.left = x + 'px';
+                wall.style.top = y + 'px';
+                wall.style.width = width + 'px';
+                wall.style.height = height + 'px';
+                gameArea.appendChild(wall);
+                
+                walls.push({ x, y, width, height, element: wall });
+            }
+            
+            // Create an ex
+            function createEx(x, y) {
+                const ex = document.createElement('div');
+                ex.className = 'ex';
+                ex.style.left = x + 'px';
+                ex.style.top = y + 'px';
+                gameArea.appendChild(ex);
+                
+                const exObj = {
+                    x,
+                    y,
+                    element: ex,
+                    shootTimer: 0,
+                    shootInterval: 100 + Math.random() * 200
+                };
+                
+                exes.push(exObj);
+            }
+            
+            // Generate random maze for higher levels
+            function generateRandomMaze(levelNum) {
+                const gameAreaRect = gameArea.getBoundingClientRect();
+                const gameWidth = gameAreaRect.width;
+                const gameHeight = gameAreaRect.height;
+                
+                const wallCount = 5 + levelNum * 2;
+                
+                for (let i = 0; i < wallCount; i++) {
+                    const isVertical = Math.random() > 0.5;
+                    const width = isVertical ? 20 : 100 + Math.random() * 200;
+                    const height = isVertical ? 100 + Math.random() * 200 : 20;
+                    
+                    let x, y;
+                    let validPosition = false;
+                    
+                    while (!validPosition) {
+                        x = Math.random() * (gameWidth - width - 100) + 50;
+                        y = Math.random() * (gameHeight - height - 100) + 50;
+                        
+                        validPosition = true;
+                        
+                        // Check if wall blocks start or finish
+                        if ((x < 100 && y < gameHeight / 2 + 50 && y + height > gameHeight / 2 - 50) ||
+                            (x + width > gameWidth - 100 && y < gameHeight / 2 + 50 && y + height > gameHeight / 2 - 50)) {
+                            validPosition = false;
+                            continue;
+                        }
+                        
+                        // Check if wall overlaps with other walls
+                        for (const wall of walls) {
+                            if (x < wall.x + wall.width + 30 && x + width > wall.x - 30 &&
+                                y < wall.y + wall.height + 30 && y + height > wall.y - 30) {
+                                validPosition = false;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    createWall(x, y, width, height);
+                }
+            }
+            
+            // Create bullet
+            function createBullet(x, y, targetX, targetY) {
+                const bullet = document.createElement('div');
+                bullet.className = 'bullet';
+                bullet.style.left = x + 'px';
+                bullet.style.top = y + 'px';
+                gameArea.appendChild(bullet);
+                
+                const angle = Math.atan2(targetY - y, targetX - x);
+                const speed = 3 + level * 0.2;
+                
+                bullets.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    element: bullet
+                });
+                
+                // Play shooting sound
+                playSound(300, 0.1, 'square');
+            }
+            
+            // Check collision between two rectangles
+            function checkCollision(rect1, rect2) {
+                return rect1.x < rect2.x + rect2.width &&
+                       rect1.x + rect1.width > rect2.x &&
+                       rect1.y < rect2.y + rect2.height &&
+                       rect1.y + rect1.height > rect2.y;
+            }
+            
+            // Check collision between circle and rectangle
+            function checkCircleRectCollision(circle, rect) {
+                const distX = Math.abs(circle.x - rect.x - rect.width / 2);
+                const distY = Math.abs(circle.y - rect.y - rect.height / 2);
+                
+                if (distX > (rect.width / 2 + circle.radius)) return false;
+                if (distY > (rect.height / 2 + circle.radius)) return false;
+                
+                if (distX <= (rect.width / 2)) return true;
+                if (distY <= (rect.height / 2)) return true;
+                
+                const dx = distX - rect.width / 2;
+                const dy = distY - rect.height / 2;
+                return (dx * dx + dy * dy <= (circle.radius * circle.radius));
+            }
+            
+            // Game loop
+            function gameLoop() {
+                if (!gameRunning) return;
+                
+                // Move player
+                const speed = boosting ? playerSpeed * 1.5 : playerSpeed;
+                player.style.left = playerPos.x + 'px';
+                player.style.top = playerPos.y + 'px';
+                
+                // Move exes
+                exes.forEach(ex => {
+                    // Simple AI: move towards player sometimes
+                    if (Math.random() < 0.02) {
+                        const angle = Math.atan2(playerPos.y - ex.y, playerPos.x - ex.x);
+                        const moveDistance = 1;
+                        
+                        const newX = ex.x + Math.cos(angle) * moveDistance;
+                        const newY = ex.y + Math.sin(angle) * moveDistance;
+                        
+                        // Check if new position is valid (not inside a wall)
+                        let validPosition = true;
+                        for (const wall of walls) {
+                            if (newX > wall.x - 20 && newX < wall.x + wall.width &&
+                                newY > wall.y - 20 && newY < wall.y + wall.height) {
+                                validPosition = false;
+                                break;
+                            }
+                        }
+                        
+                        if (validPosition) {
+                            ex.x = newX;
+                            ex.y = newY;
+                            ex.element.style.left = ex.x + 'px';
+                            ex.element.style.top = ex.y + 'px';
+                        }
+                    }
+                    
+                    // Ex shooting
+                    ex.shootTimer++;
+                    if (ex.shootTimer >= ex.shootInterval) {
+                        ex.shootTimer = 0;
+                        createBullet(ex.x + 20, ex.y + 20, playerPos.x + 20, playerPos.y + 20);
+                    }
+                });
+                
+                // Move bullets
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const bullet = bullets[i];
+                    bullet.x += bullet.vx;
+                    bullet.y += bullet.vy;
+                    bullet.element.style.left = bullet.x + 'px';
+                    bullet.element.style.top = bullet.y + 'px';
+                    
+                    // Check if bullet is out of bounds
+                    if (bullet.x < 0 || bullet.x > gameArea.offsetWidth || 
+                        bullet.y < 0 || bullet.y > gameArea.offsetHeight) {
+                        bullet.element.remove();
+                        bullets.splice(i, 1);
+                        continue;
+                    }
+                    
+                    // Check collision with walls
+                    let hitWall = false;
+                    for (const wall of walls) {
+                        if (checkCollision(
+                            { x: bullet.x, y: bullet.y, width: 10, height: 10 },
+                            { x: wall.x, y: wall.y, width: wall.width, height: wall.height }
+                        )) {
+                            hitWall = true;
+                            break;
+                        }
+                    }
+                    
+                    if (hitWall) {
+                        bullet.element.remove();
+                        bullets.splice(i, 1);
+                        continue;
+                    }
+                    
+                    // Check collision with player
+                    if (checkCollision(
+                        { x: bullet.x, y: bullet.y, width: 10, height: 10 },
+                        { x: playerPos.x, y: playerPos.y, width: 40, height: 40 }
+                    )) {
+                        // Player hit
+                        bullet.element.remove();
+                        bullets.splice(i, 1);
+                        playerHit();
+                    }
+                }
+                
+                // Check if player reached finish line
+                const finishLineRect = {
+                    x: parseInt(finishLine.style.left),
+                    y: parseInt(finishLine.style.top),
+                    width: parseInt(finishLine.style.width),
+                    height: parseInt(finishLine.style.height)
+                };
+                
+                if (checkCollision(
+                    { x: playerPos.x, y: playerPos.y, width: 40, height: 40 },
+                    finishLineRect
+                )) {
+                    levelCompleted = true;
+                    completeLevel();
+                }
+                
+                // Show commentary if near finish line
+                const distanceToFinish = Math.sqrt(
+                    Math.pow(playerPos.x - finishLineRect.x, 2) + 
+                    Math.pow(playerPos.y - finishLineRect.y, 2)
+                );
+                
+                if (distanceToFinish < 200 && Math.random() < 0.01) {
+                    showCommentary('nearFinish');
+                }
+                
+                requestAnimationFrame(gameLoop);
+            }
+            
+            // Player hit
+            function playerHit() {
+                lives--;
+                livesDisplay.textContent = lives;
+                
+                // Play hit sound
+                playSound(150, 0.3, 'sawtooth');
+                
+                // Show hit commentary
+                showCommentary('hit');
+                
+                // Flash player
+                player.style.background = '#f72585';
+                setTimeout(() => {
+                    player.style.background = '#4cc9f0';
+                }, 200);
+                
+                if (lives <= 0) {
+                    gameOver();
+                } else if (lives === 1) {
+                    // Show low lives commentary
+                    showCommentary('lowLives');
+                }
+            }
+            
+            // Game over
+            function gameOver() {
+                gameRunning = false;
+                gameOverScreen.style.display = 'flex';
+                
+                // Play game over sound
+                playSound(100, 0.5, 'triangle');
+            }
+            
+            // Complete level
+            function completeLevel() {
+                gameRunning = false;
+                
+                // Play level complete sound
+                playSound(500, 0.2);
+                setTimeout(() => playSound(600, 0.2), 200);
+                setTimeout(() => playSound(700, 0.3), 400);
+                
+                // Show level complete commentary
+                showCommentary('levelComplete');
+                
+                // Set level complete text based on level
+                if (level === 1) {
+                    levelCompleteText.textContent = "Great job! You're one step closer to moving on. Those exes can't hold you back!";
+                } else if (level === 2) {
+                    levelCompleteText.textContent = "Excellent work! You're proving that you can move on from your past. Keep going!";
+                } else if (level === 3) {
+                    levelCompleteText.textContent = "Amazing! You're leaving those exes in the dust. Your future is looking bright!";
+                } else if (level < 10) {
+                    levelCompleteText.textContent = `Incredible! You've completed level ${level}. You're getting stronger and closer to finding true happiness!`;
+                } else {
+                    levelCompleteText.textContent = `Legendary! You've conquered level ${level}. You've officially moved on and are ready for new love!`;
+                }
+                
+                levelCompleteScreen.style.display = 'flex';
+            }
+            
+            // Start next level
+            function nextLevel() {
+                level++;
+                levelCompleteScreen.style.display = 'none';
+                initGame();
+                gameRunning = true;
+                gameLoop();
+            }
+            
+            // Restart game
+            function restartGame() {
+                level = 1;
+                gameOverScreen.style.display = 'none';
+                initGame();
+                gameRunning = true;
+                gameLoop();
+            }
+            
+            // Mouse movement
+            gameArea.addEventListener('mousemove', (e) => {
+                if (!gameRunning) return;
+                
+                const rect = gameArea.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                
+                // Calculate new position with smoothing
+                const dx = mouseX - (playerPos.x + 20);
+                const dy = mouseY - (playerPos.y + 20);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > 5) {
+                    const moveX = (dx / distance) * playerSpeed;
+                    const moveY = (dy / distance) * playerSpeed;
+                    
+                    const newX = playerPos.x + moveX;
+                    const newY = playerPos.y + moveY;
+                    
+                    // Check if new position is valid (not inside a wall)
+                    let validPosition = true;
+                    for (const wall of walls) {
+                        if (checkCollision(
+                            { x: newX, y: newY, width: 40, height: 40 },
+                            { x: wall.x, y: wall.y, width: wall.width, height: wall.height }
+                        )) {
+                            validPosition = false;
+                            break;
+                        }
+                    }
+                    
+                    if (validPosition) {
+                        playerPos.x = newX;
+                        playerPos.y = newY;
+                    }
+                }
+            });
+            
+            // Spacebar for boost
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && gameRunning) {
+                    e.preventDefault();
+                    boosting = true;
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    boosting = false;
+                }
+            });
+            
+            // Button event listeners
+            startBtn.addEventListener('click', () => {
+                startScreen.style.display = 'none';
+                initGame();
+                gameRunning = true;
+                gameLoop();
+            });
+            
+            restartBtn.addEventListener('click', restartGame);
+            nextLevelBtn.addEventListener('click', nextLevel);
+        });
+    </script>
+</body>
+</html>
